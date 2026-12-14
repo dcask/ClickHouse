@@ -25,12 +25,12 @@ if [ "$clickhouse_status" = 132 ]; then  # 128 + SIGILL
         done
     fi
     {
-        echo "ClickHouse 26.6+ требует CPU уровня x86-64-v3 (AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE), а этот процессор не может выполнить бинарь: clickhouse завершён сигналом SIGILL (Illegal instruction)."
+        echo "Образы ClickHouse 26.6+ требуют CPU уровня x86-64-v3 (AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE), образы -noavx2 — уровня x86-64-v2 с PCLMULQDQ (SSE4.2, SSSE3, POPCNT). Этот процессор не может выполнить бинарь: clickhouse завершён сигналом SIGILL (Illegal instruction)."
         if [ -n "$missing_flags" ]; then
             echo "Не хватает флагов CPU (/proc/cpuinfo):$missing_flags"
         fi
         echo "Для VM: смените тип CPU на host или x86-64-v3."
-        echo "Если нет возможности, используйте образы -noavx2: допишите -noavx2 в конец тегов ClickHouse — CLICKHOUSE_TAG и CLICKHOUSE_KEEPER_TAG в visiology3-tags.env (Swarm) или тег образа clickhouse-server в values чарта (Kubernetes)."
+        echo "Если нет возможности, а CPU не ниже x86-64-v2 с PCLMULQDQ, используйте образы -noavx2: допишите -noavx2 в конец тегов ClickHouse — CLICKHOUSE_TAG и CLICKHOUSE_KEEPER_TAG в visiology3-tags.env (Swarm) или тег образа clickhouse-server в values чарта (Kubernetes)."
     } >&2
     exit 1
 fi
