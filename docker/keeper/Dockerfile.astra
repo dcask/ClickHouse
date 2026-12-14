@@ -11,6 +11,11 @@
 ###       -t cr.yandex/crpe1mi33uplrq7coc9d/visiology/derived/astralinux/clickhouse-keeper:26.11.13.2.visiology-astra1.8.7-hf78 \
 ###       -f docker/keeper/Dockerfile.astra docker/keeper
 ###
+### Вариант -noavx2 — для процессоров ниже x86-64-v3 (без AVX2): тот же Dockerfile и бинарь -noavx2, что
+### у server (см. шапку docker/server/Dockerfile.astra), тег — с суффиксом -noavx2 в конце:
+### …/clickhouse-keeper:26.11.13.2.visiology-astra1.8.7-hf78-noavx2. Уровень бинаря:
+### clickhouse local -q "SELECT value FROM system.build_options WHERE name = 'CXX_FLAGS'" — у -noavx2 нет -march.
+###
 ### Раскладка как у апстрима 26.11: полный бинарь /usr/bin/clickhouse, команды keeper — симлинки
 ### на него (режим бинарь выбирает по имени, под которым запущен). Бинарь static-pie, от glibc базы
 ### не зависит. Привилегии entrypoint.sh сбрасывает через `clickhouse su`, поэтому gosu и su-exec
