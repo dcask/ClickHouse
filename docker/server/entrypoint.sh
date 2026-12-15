@@ -3,10 +3,11 @@
 set -eo pipefail
 shopt -s nullglob
 
-# ClickHouse 26.6+ is built for x86-64-v3 by default (AVX2, BMI1/2, FMA, F16C, LZCNT, MOVBE). On an older CPU
-# the binary is killed by SIGILL before it prints anything, and the rest of this script would hide it: the
-# container would stop with an empty log or a wrong reason. So run the binary once and explain. The check
-# looks at the binary, not at /proc/cpuinfo: the -noavx2 image has the same script and must start on such CPUs.
+# The binary is built for x86-64-v2 with PCLMULQDQ (SSE4.2, SSSE3, POPCNT): -DX86_ARCH_LEVEL=2, the level of the
+# ClickHouse 25.8 builds. On an older CPU (or a VM with a minimal CPU model such as kvm64 or qemu64) the binary is
+# killed by SIGILL before it prints anything, and the rest of this script would hide it: the container would stop
+# with an empty log or a wrong reason. So run the binary once and explain. The check looks at the binary, not at
+# /proc/cpuinfo: a hypervisor may hide the flag of an instruction that still runs.
 # Inside a command substitution bash does not print its own "Illegal instruction" line.
 clickhouse_status=$(clickhouse --version >/dev/null 2>&1 || echo $?)
 if [ "$clickhouse_status" = 132 ]; then  # 128 + SIGILL
@@ -17,7 +18,7 @@ if [ "$clickhouse_status" = 132 ]; then  # 128 + SIGILL
     fi
     # No flags line (an emulator shows the cpuinfo of its host): list nothing rather than every flag.
     if [ -n "$cpu_flags" ]; then
-        for flag in pni ssse3 sse4_1 sse4_2 popcnt cx16 lahf_lm pclmulqdq avx avx2 bmi1 bmi2 fma f16c abm movbe; do
+        for flag in pni ssse3 sse4_1 sse4_2 popcnt cx16 lahf_lm pclmulqdq; do
             case " $cpu_flags " in
                 *" $flag "*) ;;
                 *) missing_flags="$missing_flags $flag" ;;
@@ -25,12 +26,11 @@ if [ "$clickhouse_status" = 132 ]; then  # 128 + SIGILL
         done
     fi
     {
-        echo "Образы ClickHouse 26.6+ требуют CPU уровня x86-64-v3 (AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE), образы -noavx2 — уровня x86-64-v2 с PCLMULQDQ (SSE4.2, SSSE3, POPCNT). Этот процессор не может выполнить бинарь: clickhouse завершён сигналом SIGILL (Illegal instruction)."
+        echo "Образ ClickHouse требует CPU уровня x86-64-v2 с PCLMULQDQ (SSE4.2, SSSE3, POPCNT). Этот процессор не может выполнить бинарь: clickhouse завершён сигналом SIGILL (Illegal instruction)."
         if [ -n "$missing_flags" ]; then
             echo "Не хватает флагов CPU (/proc/cpuinfo):$missing_flags"
         fi
-        echo "Для VM: смените тип CPU на host или x86-64-v3."
-        echo "Если нет возможности, а CPU не ниже x86-64-v2 с PCLMULQDQ, используйте образы -noavx2: допишите -noavx2 в конец тегов ClickHouse — CLICKHOUSE_TAG и CLICKHOUSE_KEEPER_TAG в visiology3-tags.env (Swarm) или тег образа clickhouse-server в values чарта (Kubernetes)."
+        echo "Для VM: смените тип CPU на host или на модель с SSE4.2, POPCNT и PCLMULQDQ (минимальные модели вроде kvm64 и qemu64 их не дают)."
     } >&2
     exit 1
 fi

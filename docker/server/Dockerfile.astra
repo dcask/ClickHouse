@@ -3,6 +3,11 @@
 ### ClickHouse server на Astra Linux 1.8.7, срез hotfix 78. Бинарь — сборка этого форка
 ### (26.11.13.2.visiology), а не пакеты packages.clickhouse.com.
 ###
+### Бинарь собирается флагами release-сборки форка плюс -DX86_ARCH_LEVEL=2 (-march=x86-64-v2 -mpclmul): процессор
+### не ниже x86-64-v2 с PCLMULQDQ (SSE4.2, SSSE3, POPCNT) — те же инструкции требовал ClickHouse 25.8. Уровень
+### апстрима по умолчанию (x86-64-v3, AVX2) не берём: на CPU без AVX2 образ не запустился бы. Уровень бинаря
+### виден в system.build_options: в CXX_FLAGS — -march=x86-64-v2.
+###
 ### Контекст сборки — docker/server, в него перед сборкой кладётся бинарь `clickhouse`
 ### (stripped, исполняемый) из сборки форка:
 ###   cp <build>/programs/clickhouse-stripped docker/server/clickhouse
@@ -10,13 +15,7 @@
 ###       -t cr.yandex/crpe1mi33uplrq7coc9d/visiology/derived/astralinux/clickhouse-server:26.11.13.2.visiology-astra1.8.7-hf78 \
 ###       -f docker/server/Dockerfile.astra docker/server
 ### Бинаря в контексте нет — сборка падает на RUN с `clickhouse install`.
-###
-### Вариант -noavx2 — для процессоров ниже x86-64-v3 (без AVX2), но не ниже x86-64-v2 с PCLMULQDQ
-### (SSE4.2, SSSE3, POPCNT): тот же Dockerfile, другие бинарь и тег. Бинарь собирается теми же флагами плюс
-### -DX86_ARCH_LEVEL=2 — те же инструкции требовал ClickHouse 25.8; тег — с суффиксом -noavx2 в конце:
-### …/clickhouse-server:26.11.13.2.visiology-astra1.8.7-hf78-noavx2. Уровень бинаря виден в выводе
-### system.build_options при сборке: в CXX_FLAGS обычной сборки -march=x86-64-v3, у -noavx2 — -march=x86-64-v2.
-### entrypoint.sh у вариантов общий: на CPU, где бинарь не выполняется, он завершается с понятным сообщением.
+### На CPU, где бинарь не выполняется, entrypoint.sh завершается с понятным сообщением.
 ###
 ### Бинарь static-pie: от glibc базы не зависит. `clickhouse install` раскладывает его так же,
 ### как пакеты апстрима: симлинки clickhouse-*, /etc/clickhouse-server/{config,users}.xml
